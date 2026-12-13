@@ -1,5 +1,10 @@
 [
   {
+    "version": 3,
+    "date": "2026-12-13",
+    "summary": "Video backgrounds removed (Landscapes and Gradient remain, clip cache freed); an HDMI-CEC device shows once in the quick panel inputs"
+  },
+  {
     "version": 2,
     "date": "2026-11-18",
     "summary": "Home lands on the first app on wake and return; Back on Home goes to standby; DEV tag on test builds"
