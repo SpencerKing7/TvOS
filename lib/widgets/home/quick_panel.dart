@@ -45,7 +45,11 @@ class QuickPanelChannel {
   static Future<List<TvInput>> inputs() async {
     try {
       final list = await _channel.invokeListMethod<Map<dynamic, dynamic>>('inputs') ?? [];
-      return [for (final m in list) TvInput(m['id'] as String, m['label'] as String, standby: m['standby'] == true)];
+      return foldDeviceInputs([
+        for (final m in list)
+          TvInput(m['id'] as String, m['label'] as String,
+              standby: m['standby'] == true, parentId: m['parentId'] as String?),
+      ]);
     } catch (e) {
       debugPrint('Quick panel: no inputs ($e)');
       return [];
@@ -72,7 +76,59 @@ class TvInput {
   /// Connected but asleep: choosing it may wake the device over HDMI-CEC.
   final bool standby;
 
-  const TvInput(this.id, this.label, {this.standby = false});
+  /// The input this one sits behind: an HDMI-CEC device names the HDMI port it is plugged into.
+  final String? parentId;
+
+  const TvInput(this.id, this.label, {this.standby = false, this.parentId});
+}
+
+/// Android's id for an HDMI port's own input (`TvInputInfo.Builder`: `/HW<hardware id>`); a CEC
+/// device's is `/HDMI<address>`.
+final _portId = RegExp(r'/HW\d+$');
+
+/// One entry per physical input: inputs linked by `parentId` (a CEC device and its HDMI port)
+/// become one, named after the device ("Switch 2" rather than "HDMI 2") but keeping the port's
+/// id, so choosing it still tunes the port. On the Hisense only the device names a parent
+/// (`HDMI200004` → `HW3`); links are still read both ways so that no linking, a loop included,
+/// can drop an input from the list. Awake inputs come first, each group in name order.
+List<TvInput> foldDeviceInputs(List<TvInput> inputs) {
+  final byId = {for (final i in inputs) i.id: i};
+  final links = <String, Set<String>>{for (final i in inputs) i.id: {}};
+  for (final i in inputs) {
+    final parent = i.parentId;
+    if (parent != null && parent != i.id && byId.containsKey(parent)) {
+      links[i.id]!.add(parent);
+      links[parent]!.add(i.id);
+    }
+  }
+  final seen = <String>{};
+  final folded = <TvInput>[];
+  for (final start in inputs) {
+    if (!seen.add(start.id)) continue;
+    final group = [start];
+    for (var k = 0; k < group.length; k++) {
+      for (final next in links[group[k].id]!) {
+        if (seen.add(next)) group.add(byId[next]!);
+      }
+    }
+    if (group.length == 1) {
+      folded.add(start);
+      continue;
+    }
+    final port = group.firstWhere((i) => _portId.hasMatch(i.id),
+        orElse: () => group.firstWhere((i) => !byId.containsKey(i.parentId), orElse: () => group.first));
+    final devices = group.where((i) => i != port);
+    folded.add(TvInput(
+      port.id,
+      devices.firstWhere((d) => !d.standby, orElse: () => devices.first).label,
+      standby: group.every((i) => i.standby),
+    ));
+  }
+  int byName(TvInput a, TvInput b) => a.label.toLowerCase().compareTo(b.label.toLowerCase());
+  return [
+    ...folded.where((i) => !i.standby).toList()..sort(byName),
+    ...folded.where((i) => i.standby).toList()..sort(byName),
+  ];
 }
 
 /// The cards under the inputs, each opening a Settings page by its action (all of Settings
