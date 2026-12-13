@@ -63,16 +63,15 @@ final class QuickPanel {
     }
 
     /**
-     * Hardware inputs with something on them: connected first, then connected-but-asleep
-     * (selecting one may wake the device over HDMI-CEC). Disconnected ones and the inputs
-     * that streaming apps register are left out.
+     * Hardware inputs with something on them, connected or connected-but-asleep (selecting one
+     * may wake the device over HDMI-CEC). Disconnected ones and the inputs that streaming apps
+     * register are left out.
      */
     static List<Map<String, Object>> inputs(Context context) {
-        List<Map<String, Object>> awake = new ArrayList<>();
-        List<Map<String, Object>> asleep = new ArrayList<>();
+        List<Map<String, Object>> inputs = new ArrayList<>();
         try {
             TvInputManager manager = (TvInputManager) context.getSystemService(Context.TV_INPUT_SERVICE);
-            if (manager == null) return awake;
+            if (manager == null) return inputs;
             for (TvInputInfo input : manager.getTvInputList()) {
                 if (!input.isPassthroughInput()) continue;
                 int state = manager.getInputState(input.getId());
@@ -83,18 +82,14 @@ final class QuickPanel {
                 map.put("id", input.getId());
                 map.put("label", label != null ? label.toString() : input.getId());
                 map.put("standby", state == TvInputManager.INPUT_STATE_CONNECTED_STANDBY);
-                (state == TvInputManager.INPUT_STATE_CONNECTED ? awake : asleep).add(map);
+                // An HDMI-CEC device names its port here; Dart folds the two into one entry.
+                map.put("parentId", input.getParentId());                inputs.add(map);
             }
         } catch (Exception e) {
             Log.w(TAG, "Couldn't list TV inputs", e);
         }
-        // Each group in name order (HDMI 1, 2, 3), not the order the TV happens to list them.
-        java.util.Comparator<Map<String, Object>> byLabel =
-                java.util.Comparator.comparing(m -> m.get("label").toString(), String.CASE_INSENSITIVE_ORDER);
-        awake.sort(byLabel);
-        asleep.sort(byLabel);
-        awake.addAll(asleep);
-        return awake;
+        // Dart orders them once CEC devices are folded into their ports (foldDeviceInputs).
+        return inputs;
     }
 
     static boolean openInput(Context context, String inputId) {

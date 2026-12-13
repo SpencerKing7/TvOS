@@ -113,4 +113,83 @@ void main() {
     expect(closes, 1);
   });
 
+  group('a CEC device and its HDMI port', () {
+    // As the living-room Hisense lists them: the Switch 2 on HDMI 2 (hardware HW3).
+    const hdmi = 'com.vt.source.external/.hdmi.HdmiTvInputService';
+    const port = '$hdmi/HW3';
+    const device = '$hdmi/HDMI200004';
+
+    test('fold into one entry with the device name and the port id', () {
+      final folded = foldDeviceInputs(const [
+        TvInput('$hdmi/HW2', 'HDMI 1', standby: true),
+        TvInput(port, 'HDMI 2'),
+        TvInput(device, 'Switch 2', parentId: port),
+        TvInput('$hdmi/HW4', 'HDMI 3'),
+      ]);
+      expect([for (final i in folded) (i.id, i.label, i.standby)], [
+        ('$hdmi/HW4', 'HDMI 3', false),
+        (port, 'Switch 2', false),
+        ('$hdmi/HW2', 'HDMI 1', true),
+      ]);
+    });
+
+    test('wake the port entry when only the device is awake', () {
+      final folded = foldDeviceInputs(const [
+        TvInput(port, 'HDMI 2', standby: true),
+        TvInput(device, 'Switch 2', parentId: port),
+      ]);
+      expect([for (final i in folded) (i.id, i.label, i.standby)], [(port, 'Switch 2', false)]);
+    });
+
+    test('fold whichever way the link points, even both ways, and never lose the input', () {
+      for (final (portParent, deviceParent) in [(device, port), (device, null), (device, '$hdmi/gone')]) {
+        final folded = foldDeviceInputs([
+          const TvInput('$hdmi/HW2', 'HDMI 1'),
+          TvInput(port, 'HDMI 2', parentId: portParent),
+          TvInput(device, 'Switch 2', parentId: deviceParent),
+        ]);
+        expect([for (final i in folded) (i.id, i.label, i.standby)],
+            [('$hdmi/HW2', 'HDMI 1', false), (port, 'Switch 2', false)],
+            reason: 'port parent $portParent, device parent $deviceParent');
+      }
+    });
+
+    test('keep the entry live when only the device is live, even with the port pointing at it', () {
+      final folded = foldDeviceInputs(const [
+        TvInput(port, 'HDMI 2', standby: true, parentId: device),
+        TvInput(device, 'Switch 2', parentId: port),
+      ]);
+      expect([for (final i in folded) (i.id, i.label, i.standby)], [(port, 'Switch 2', false)]);
+    });
+
+    test('leave ports with nothing on them, and a device whose port is not listed, as they are', () {
+      final folded = foldDeviceInputs(const [
+        TvInput('$hdmi/HW2', 'HDMI 1'),
+        TvInput(device, 'Switch 2', parentId: port),
+      ]);
+      expect([for (final i in folded) (i.id, i.label)], [('$hdmi/HW2', 'HDMI 1'), (device, 'Switch 2')]);
+    });
+
+    testWidgets('show once in the panel and switch to the port', (tester) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('tvos/quick_panel'), (call) async {
+        calls.add(call);
+        if (call.method != 'inputs') return true;
+        return [
+          {'id': port, 'label': 'HDMI 2', 'standby': false, 'parentId': null},
+          {'id': device, 'label': 'Switch 2', 'standby': false, 'parentId': port},
+        ];
+      });
+      final inputs = await QuickPanelChannel.inputs();
+      calls.clear();
+
+      await pump(tester, inputs: inputs);
+      expect(find.text('Switch 2'), findsOneWidget);
+      expect(find.text('HDMI 2'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(calls.single.method, 'openInput');
+      expect(calls.single.arguments, port);
+    });
+  });
 }
