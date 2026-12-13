@@ -11,7 +11,6 @@ import 'dart:ui';
 
 import 'package:flauncher/custom_traversal_policy.dart';
 import 'package:flauncher/providers/settings_service.dart';
-import 'package:flauncher/widgets/home/video_loops.dart';
 import 'package:flauncher/widgets/dev_tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -90,7 +89,6 @@ const allSettingsAction = 'android.settings.SETTINGS';
 const backgrounds = [
   ('gradient', Icons.gradient_rounded, 'Gradient'),
   ('landscapes', Icons.landscape_rounded, 'Landscapes'),
-  ('video', Icons.movie_filter_rounded, 'Video loops'),
 ];
 
 enum _Page { main, inputs }
@@ -309,21 +307,20 @@ class QuickPanelState extends State<QuickPanel> {
             runSpacing: 10,
             children: [
               for (final (value, icon, label) in backgrounds)
-                if (value != 'video' || videoLoopsAvailable)
-                  BackgroundChip(
-                    icon: icon,
-                    label: label,
-                    selected: widget.background == value,
-                    showLabel: _backgroundFocus == value || (_backgroundFocus == null && widget.background == value),
-                    onFocusChange: (focused) => setState(() {
-                      if (focused) {
-                        _backgroundFocus = value;
-                      } else if (_backgroundFocus == value) {
-                        _backgroundFocus = null;
-                      }
-                    }),
-                    onPressed: () => widget.onBackground!(value),
-                  ),
+                BackgroundChip(
+                  icon: icon,
+                  label: label,
+                  selected: widget.background == value,
+                  showLabel: _backgroundFocus == value || (_backgroundFocus == null && widget.background == value),
+                  onFocusChange: (focused) => setState(() {
+                    if (focused) {
+                      _backgroundFocus = value;
+                    } else if (_backgroundFocus == value) {
+                      _backgroundFocus = null;
+                    }
+                  }),
+                  onPressed: () => widget.onBackground!(value),
+                ),
             ],
           ),
         ],
@@ -676,7 +673,7 @@ class _QuickPanelAppState extends State<QuickPanelApp> with SingleTickerProvider
               slideFromRight(_slide, QuickPanel(
                   key: _panel,
                   blur: false,
-                  background: _prefs?.getString(homeBackgroundKey) ?? 'video',
+                  background: homeBackgroundFrom(_prefs?.getString(homeBackgroundKey)),
                   onBackground: _prefs == null ? null : _setBackground,
                   onClose: _close,
                 )),

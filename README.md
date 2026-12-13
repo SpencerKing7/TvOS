@@ -12,7 +12,6 @@ A calm, minimal home screen for Google TV and Android TV, made to feel like Appl
 - **A background** of your choice, picked from the small dot in the top-right corner:
   - **Gradient**: colors that follow the time of day, with a soft glow in the focused app's color behind it.
   - **Landscapes**: still photos that drift slowly, credited in the corner.
-  - **Video loops**: calm footage of clouds, mist, mountains and desert, slowed to 0.4× so it looks like a picture that's barely moving. Each clip stays about 50 seconds, then dissolves into the next.
 
 The TV's screensaver stays away while the home screen is showing (for up to two hours without a button press). Your background and app order are saved on the TV and survive power-offs and updates.
 
@@ -96,10 +95,9 @@ It generates the test mocks, then runs the analyzer and the full test suite.
 
 ## Privacy
 
-TvOS talks to two services, and only for the background and the weather:
+TvOS talks to one service, for the weather:
 
-- **[Open-Meteo](https://open-meteo.com)**, for the weather, sent a city-level location every 30 minutes.
-- **[Pexels](https://www.pexels.com)**, to download the video clips once; after that they play from the TV's storage.
+- **[Open-Meteo](https://open-meteo.com)**, sent a city-level location every 30 minutes.
 
 There are no accounts, no analytics and no ads.
 
@@ -107,7 +105,7 @@ There are no accounts, no analytics and no ads.
 
 TvOS is built on [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher) by LeanBitLab, itself a fork of [FLauncher](https://gitlab.com/flauncher/flauncher) by Étienne Fesser (via [osrosal's fork](https://github.com/osrosal/flauncher)).
 
-Video clips are from [Pexels](https://www.pexels.com). Landscape photos are from Wikimedia Commons, credited in [`assets/landscapes/CREDITS.md`](assets/landscapes/CREDITS.md).
+Landscape photos are from Wikimedia Commons, credited in [`assets/landscapes/CREDITS.md`](assets/landscapes/CREDITS.md).
 
 ## License
 

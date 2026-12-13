@@ -14,7 +14,6 @@ import 'dart:ui' as ui;
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/widgets/home/ambience.dart';
 import 'package:flauncher/widgets/home/landscapes.dart';
-import 'package:flauncher/widgets/home/video_loops.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -129,22 +128,10 @@ class _AmbientBackgroundState extends State<AmbientBackground> with WidgetsBindi
   Widget build(BuildContext context) {
     final ambience = context.watch<HomeAmbience>();
     final slides = _slides;
-    final video = _mode == 'video' && videoLoopsAvailable;
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (!video)
-          _painted(ambience, slides)
-        else ...[
-          // Black until the first clip is ready (it fades in from black); once a clip covers
-          // the screen nothing is drawn under it.
-          ValueListenableBuilder<bool>(
-            valueListenable: videoShowing,
-            builder: (context, showing, _) => showing ? const SizedBox.shrink() : const ColoredBox(color: Colors.black),
-          ),
-          const VideoLoops(),
-          _painted(ambience, null, layer: _Layer.overlays, animate: false),
-        ],
+        _painted(ambience, slides),
         if (slides?.photo != null) _caption(landscapes[slides!.index], ambience.allApps, ambience.moving),
       ],
     );
@@ -176,7 +163,7 @@ class _AmbientBackgroundState extends State<AmbientBackground> with WidgetsBindi
         ),
       );
 
-  Widget _painted(HomeAmbience ambience, _Slides? slides, {_Layer layer = _Layer.all, bool animate = true}) {
+  Widget _painted(HomeAmbience ambience, _Slides? slides) {
     return RepaintBoundary(
       child: TweenAnimationBuilder<Color?>(
         // Glow colour eases from one app to the next instead of snapping...
@@ -191,13 +178,12 @@ class _AmbientBackgroundState extends State<AmbientBackground> with WidgetsBindi
           curve: Curves.easeOutCubic,
           builder: (context, center, _) => CustomPaint(
             painter: _AmbientPainter(
-              seconds: animate ? _seconds : _still,
+              seconds: _seconds,
               glow: glow ?? Colors.transparent,
               glowCenter: center,
               allApps: ambience.allApps,
               standby: ambience.standby,
               slides: slides,
-              layer: layer,
             ),
             size: Size.infinite,
           ),
@@ -206,11 +192,6 @@ class _AmbientBackgroundState extends State<AmbientBackground> with WidgetsBindi
     );
   }
 }
-
-/// Never ticks: for layers that don't animate (under and over a playing video).
-final ValueNotifier<double> _still = ValueNotifier(0);
-
-enum _Layer { all, base, overlays }
 
 /// The landscape on screen and the one it is fading in over.
 class _Slides {
@@ -247,7 +228,6 @@ class _AmbientPainter extends CustomPainter {
   final double allApps;
   final double standby;
   final _Slides? slides;
-  final _Layer layer;
 
   _AmbientPainter({
     required this.seconds,
@@ -256,7 +236,6 @@ class _AmbientPainter extends CustomPainter {
     required this.allApps,
     this.standby = 0,
     required this.slides,
-    required this.layer,
   }) : super(repaint: seconds);
 
   @override
@@ -264,18 +243,15 @@ class _AmbientPainter extends CustomPainter {
     final t = seconds.value;
     final photo = slides?.photo;
 
-    if (layer != _Layer.overlays) {
-      if (photo != null) {
-        _paintLandscapes(canvas, size, t);
-      } else if (slides != null) {
-        // Landscapes, before the first photo has decoded: black, never a flash of gradient.
-        canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black);
-      } else {
-        _paintGradient(canvas, size, t);
-      }
+    if (photo != null) {
+      _paintLandscapes(canvas, size, t);
+    } else if (slides != null) {
+      // Landscapes, before the first photo has decoded: black, never a flash of gradient.
+      canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black);
+    } else {
+      _paintGradient(canvas, size, t);
     }
-    // Over a video (overlays-only layer) treat it like a photo: heavier wash, no glow.
-    if (layer != _Layer.base) _paintOverlays(canvas, size, darker: photo != null || layer == _Layer.overlays);
+    _paintOverlays(canvas, size, darker: photo != null);
   }
 
   /// Photos fill the screen, slowly zooming and drifting (each one a different way),
@@ -344,7 +320,7 @@ class _AmbientPainter extends CustomPainter {
   void _paintOverlays(Canvas canvas, Size size, {required bool darker}) {
     final rect = Offset.zero & size;
 
-    // The still wash (dark behind the app rows, and behind the clock over photos and video),
+    // The still wash (dark behind the app rows, and behind the clock over photos),
     // drawn once into a small image and stretched: smooth gradients lose nothing at a
     // quarter of the size, and stretching an image is far cheaper here than filling them.
     final wash = _wash(size, darker);
@@ -390,7 +366,7 @@ class _AmbientPainter extends CustomPainter {
 }
 
 // Filling a full-screen gradient costs this TV's GPU several milliseconds every frame
-// (two of them over the video took ~15 ms, holding Home near 40 fps); sampling an image
+// (two of them took ~15 ms, holding Home near 40 fps); sampling an image
 // costs almost nothing. So every gradient is drawn once, small, and stretched.
 
 /// The wash shared by every background, per screen size and darkness.
@@ -422,7 +398,7 @@ void _paintWash(Canvas canvas, Size size, bool darker) {
         [0, 0.45, 1],
       ),
   );
-  // Photos and video can have bright sky right where the time and weather sit; a soft
+  // Photos can have bright sky right where the time and weather sit; a soft
   // dark pool behind that corner keeps them readable without a visible box.
   if (darker) {
     final corner = Offset(size.width * 0.18, size.height * 0.16);

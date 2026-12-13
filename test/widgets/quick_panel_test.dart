@@ -29,7 +29,7 @@ void main() {
           builder: (context, setState) => QuickPanel(
             loadInputs: () async => inputs,
             onClose: () => closes++,
-            background: home ? 'video' : null,
+            background: home ? 'gradient' : null,
             onBackground: home ? picked.add : null,
           ),
         ),
@@ -91,14 +91,14 @@ void main() {
   testWidgets('backgrounds switch in one press and the panel stays open', (tester) async {
     await pump(tester);
     expect(find.text('BACKGROUND'), findsOneWidget);
-    expect(find.text('Video loops'), findsOneWidget, reason: 'the one in use is named');
+    expect(find.text('Gradient'), findsOneWidget, reason: 'the one in use is named');
     expect(find.text('Landscapes'), findsNothing, reason: 'the others are just icons until the remote is on one');
 
     // The remote lands on the chip: it opens out to its name.
     Focus.of(tester.element(find.byIcon(Icons.landscape_rounded))).requestFocus();
     await tester.pumpAndSettle();
     expect(find.text('Landscapes'), findsOneWidget, reason: 'the focused chip shows its name');
-    expect(find.text('Video loops'), findsNothing, reason: 'the one in use folds to its icon meanwhile');
+    expect(find.text('Gradient'), findsNothing, reason: 'the one in use folds to its icon meanwhile');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
