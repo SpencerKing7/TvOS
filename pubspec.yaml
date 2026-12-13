@@ -26,7 +26,6 @@ dependencies:
   pool: ^1.5.2
   share_plus: ^10.0.0
   qr_flutter: ^4.1.0
-  video_player: ^2.9.2
 
 dev_dependencies:
   flutter_test:
@@ -58,8 +57,3 @@ flutter:
   assets:
     - assets/icon.png
     - assets/landscapes/
-
-dependency_overrides:
-  # Patched for TvOS (third_party/video_player_android/TVOS.md): a small video buffer.
-  video_player_android:
-    path: third_party/video_player_android

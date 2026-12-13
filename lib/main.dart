@@ -17,6 +17,7 @@
  */
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flauncher/database.dart';
@@ -34,6 +35,7 @@ import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/weather_service.dart';
 import 'package:flauncher/providers/backup_service.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -107,6 +109,8 @@ Future<void> main() async {
     );
   };
 
+  unawaited(_deleteVideoCache());
+
   final sharedPreferences = await SharedPreferences.getInstance();
   final fLauncherChannel = FLauncherChannel();
   final fLauncherDatabase = FLauncherDatabase(connect());
@@ -144,4 +148,14 @@ Future<void> main() async {
       child: FLauncherApp()
     )
   );
+}
+
+/// Video backgrounds are gone; frees the ~1.2 GB of clips earlier versions cached on the TV.
+Future<void> _deleteVideoCache() async {
+  try {
+    final videos = Directory('${(await getApplicationSupportDirectory()).path}/videos');
+    if (await videos.exists()) await videos.delete(recursive: true);
+  } catch (e) {
+    debugPrint('Video cache cleanup failed: $e');
+  }
 }

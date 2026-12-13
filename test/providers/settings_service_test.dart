@@ -103,6 +103,25 @@ void main() async {
     });
   });
 
+  group("homeBackground", () {
+    test("defaults to landscapes", () async {
+      final settingsService = SettingsService(sharedPreferences);
+      expect(settingsService.homeBackground, 'landscapes');
+    });
+
+    test("the retired video mode shows landscapes", () async {
+      await sharedPreferences.setString(homeBackgroundKey, 'video');
+      final settingsService = SettingsService(sharedPreferences);
+      expect(settingsService.homeBackground, 'landscapes');
+    });
+
+    test("keeps gradient", () async {
+      final settingsService = SettingsService(sharedPreferences);
+      await settingsService.setHomeBackground('gradient');
+      expect(settingsService.homeBackground, 'gradient');
+    });
+  });
+
   group("getDateFormat", ()  {
     test("with default", () async {
       final sharedPreferences = await SharedPreferences.getInstance();

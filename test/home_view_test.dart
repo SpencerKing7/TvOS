@@ -419,7 +419,7 @@ Future<(MockWatchNextService, MockSettingsService)> _pumpHome(WidgetTester teste
   when(appsService.getAppIcon(any)).thenAnswer((_) async => kTransparentImage);
   final settings = MockSettingsService();
   when(settings.homeFavoritesSeeded).thenReturn(true);
-  when(settings.homeBackground).thenReturn('video');
+  when(settings.homeBackground).thenReturn('gradient');
   when(settings.watchNextAsked).thenReturn(watchNextAsked);
   when(settings.setWatchNextAsked()).thenAnswer((_) async {});
   when(settings.reloadHomeBackground()).thenAnswer((_) async {});

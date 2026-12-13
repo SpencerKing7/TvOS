@@ -30,6 +30,10 @@ const _homeFavoritesSeededKey = "home_favorites_seeded";
 const _watchNextAskedKey = "home_watch_next_asked";
 /// Also written by the quick panel over other apps, which runs apart from Home.
 const homeBackgroundKey = "home_background";
+
+/// The background to show for a stored [homeBackgroundKey] value. Anything else, including
+/// the retired 'video' mode, shows Landscapes.
+String homeBackgroundFrom(String? stored) => stored == 'gradient' ? 'gradient' : 'landscapes';
 const _gradientUuidKey = "gradient_uuid";
 const _backButtonActionKey = "back_button_action";
 const _dateFormatKey = "date_format";
@@ -164,8 +168,8 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setWatchNextAsked() => _sharedPreferences.setBool(_watchNextAskedKey, true);
 
-  /// Home screen background: 'gradient', 'landscapes' or 'video'.
-  String get homeBackground => _sharedPreferences.getString(homeBackgroundKey) ?? 'video';
+  /// Home screen background: 'gradient' or 'landscapes'.
+  String get homeBackground => homeBackgroundFrom(_sharedPreferences.getString(homeBackgroundKey));
 
   Future<void> setHomeBackground(String value) async {
     await _sharedPreferences.setString(homeBackgroundKey, value);
